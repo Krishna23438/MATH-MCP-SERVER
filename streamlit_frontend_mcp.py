@@ -55,4 +55,13 @@ for thread_id in st.session_state["chat_threads"][::-1]:
 
 # Render history
 for message in st.session_state["message_history"]:
-  
+  with st.chat_message(message["role"]):
+    st.text(message["content"])
+
+user_input = st.chat_input("Type here")
+
+if user_input:
+  #Show user's message
+  st.session_state["message_history"].append({"role":"user","content":user_input})
+  with st.chat_message("user"):
+    st.text(user_input)
