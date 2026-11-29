@@ -25,8 +25,13 @@ client = MultiServerMCPClient(
             "args": [
                 r"C:\Users\Krishna gupta\OneDrive\Desktop\MATH-MCP-SERVER\main.py"
             ]
+        },
+        # "expense": {
+        #     "transport": "streamable_http",
+        #     "url": "https://meeragupta.fastmcp.app/mcp"
+        # }
         }
-    }
+    
 )
 
 
