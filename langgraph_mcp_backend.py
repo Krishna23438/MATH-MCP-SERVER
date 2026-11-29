@@ -31,4 +31,19 @@ def submit_async_task(coro):
   """Schedule a coroutine on the backend event loop."""
   return _submit_async(coro)
 
-# 1.LLm
+# 1.LLM
+
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0.7
+)
+
+search_tool = DuckDuckGoSearchRun(region="us-en")
+
+@tool
+def get_stock_price(symbol: str) -> dict:
+  """
+  Fetch latest stock price for a given symbol (e.g. 'AAPL' , 'TSLA') using Alpha Vantage with API key in the URL.
+  """
+
+  url = f""
