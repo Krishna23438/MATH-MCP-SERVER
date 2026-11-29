@@ -39,3 +39,4 @@ st.sidebar.title("LangGraph MCP Chatbot")
 if st.sidebar.button("New Chat"):
   reset_chat()
 
+st.sidebar.header("My Conversations")
