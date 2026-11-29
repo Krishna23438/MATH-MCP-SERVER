@@ -46,4 +46,23 @@ def get_stock_price(symbol: str) -> dict:
   Fetch latest stock price for a given symbol (e.g. 'AAPL' , 'TSLA') using Alpha Vantage with API key in the URL.
   """
 
-  url = f""
+  url = "https://www.alphavantage.co/query"
+  r = requests.get(url)
+  return r.json()
+
+client = MultiServerMCPClient(
+    {
+        "math": {
+            "transport": "stdio",
+            "command": r"C:\Users\Krishna gupta\OneDrive\Desktop\MATH-MCP-SERVER\.venv\Scripts\python.exe",
+            "args": [
+                r"C:\Users\Krishna gupta\OneDrive\Desktop\MATH-MCP-SERVER\main.py"
+            ]
+        },
+        # "expense": {
+        #     "transport": "streamable_http",
+        #     "url": "https://meeragupta.fastmcp.app/mcp"
+        # }
+        }
+)
+
