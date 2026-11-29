@@ -91,4 +91,15 @@ async def chat_node(state:ChatState):
 
 tool_node = ToolNode(tools) if tools else None
 
+# 5. Checkpointer
 
+async def _init_checkpointer():
+  conn = await aiosqlite.connect(database="chatbot.db")
+  return AsyncSqliteSaver(conn)
+
+checkpointer  = run_async(_init_checkpointer())
+
+# 6. Graph
+graph = StateGraph(ChatState)
+graph.add_node("chat_node",chat_node)
+graph.add_edge(START,"chat_node")
