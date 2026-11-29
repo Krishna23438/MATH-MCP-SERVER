@@ -20,4 +20,22 @@ def add_thread(thread_id):
 
 def load_conversation(thread_id):
   state = chatbot.get_state(config={'configurable':{"thread_id":thread_id}})
-  
+  # Check if messages key exists in state values , return empty list if not
+  return state.values.get("messages",[])
+
+
+# ----------Session Initialization ---------
+if "message_history" not in st.session_state:
+  st.session_state['message_history'] = []
+
+if "thread_id" not in st.session_state:
+  st.session_state["thread_id"] = generate_thread_id()
+
+add_thread(st.session_state["thread_id"])
+
+# --------------------Sidebar---------------
+st.sidebar.title("LangGraph MCP Chatbot")
+
+if st.sidebar.button("New Chat"):
+  reset_chat()
+
