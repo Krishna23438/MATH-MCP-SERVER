@@ -103,3 +103,13 @@ checkpointer  = run_async(_init_checkpointer())
 graph = StateGraph(ChatState)
 graph.add_node("chat_node",chat_node)
 graph.add_edge(START,"chat_node")
+
+if tool_node:
+  graph.add_node("tools",tool_node)
+  graph.add_conditional_edges("chat_node",tools_condition)
+  graph.add_edge("tools","chat_node")
+else:
+  graph.add_edge("chat_node",END)
+
+
+chatbot = graph.compile(checkpointer=checkpointer)
