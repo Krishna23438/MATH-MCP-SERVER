@@ -80,12 +80,43 @@ if user_input:
     def ai_only_stream():
       event_queue:queue.Queue = queue.Queue()
 
-      try:
-        async for message_chunk, metadata in chatbot.astream(
-          {"messages":[HumanMessage(content=user_input)]},
-          config=CONFIG,
-          stream_mode="messages",
-        ):
-          event_queue.put((message_chunk,metadata))
-      except Exception  as exc:
-        event_queue.put(("error",exc))
+      async def run_stream():
+       try:
+         async for message_chunk, metadata in chatbot.astream(
+           {"messages":[HumanMessage(content=user_input)]},
+           config=CONFIG,
+           stream_mode="messages",
+         ):
+           event_queue.put((message_chunk,metadata))
+       except Exception  as exc:
+         event_queue.put(("error",exc))
+       finally:
+         event_queue.put(None)
+
+      submit_async_task(run_stream())
+
+      while True:
+        item = event_queue.get()
+        if item is None:
+          break
+        message_chunk,metadata = item
+        if message_chunk == 'error':
+          raise metadata
+
+        # Lazily create & update the same status container when any tool runs
+        if isinstance(message_chunk, ToolMessage):
+          tool_name = getattr(message_chunk,"name","tool")
+          if status_holder['box'] is None:
+            status_holder['box'] = st.status(
+              f"🔧 Using `{tool_name}` …",expanded=True
+
+            )
+          else:
+            status_holder["box"].update(
+              label=f"🔧 Using `{tool_name}` …",
+              state="running",
+              expanded=True,
+
+            )
+        
+
