@@ -1,54 +1,81 @@
-from langgraph.graph import StateGraph, START,END
-from typing import TypedDict , Annotated
-from langchain_core.messages import BaseMessage, HumanMessage
+
+from langgraph.graph import StateGraph, START, END
+from typing import TypedDict, Annotated
+from langchain_core.messages import BaseMessage
 from langchain_groq import ChatGroq
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode , tools_condition
+from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchRun
 from langchain_core.tools import tool, BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from dotenv import load_dotenv
+
 import aiosqlite
 import requests
 import asyncio
 import threading
+import os
 
 load_dotenv()
 
-# Dedicated async loop for backend tasks 
+# ================= ASYNC EVENT LOOP =================
+
 _ASYNC_LOOP = asyncio.new_event_loop()
-_ASYNC_THREAD = threading.Thread(target=_ASYNC_LOOP.run_forever, daemon = True)
+
+_ASYNC_THREAD = threading.Thread(
+    target=_ASYNC_LOOP.run_forever,
+    daemon=True
+)
 _ASYNC_THREAD.start()
 
+
 def _submit_async(coro):
-  return asyncio.run_coroutine_threadsafe(coro,_ASYNC_LOOP)
+    return asyncio.run_coroutine_threadsafe(coro, _ASYNC_LOOP)
+
 
 def run_async(coro):
-  return _submit_async(coro).result()
+    return _submit_async(coro).result()
+
 
 def submit_async_task(coro):
-  """Schedule a coroutine on the backend event loop."""
-  return _submit_async(coro)
+    return _submit_async(coro)
 
-# 1.LLM
+
+# ================= LLM =================
 
 llm = ChatGroq(
     model="openai/gpt-oss-120b",
     temperature=0.7
 )
 
+
+# ================= NORMAL TOOLS =================
+
 search_tool = DuckDuckGoSearchRun(region="us-en")
+
 
 @tool
 def get_stock_price(symbol: str) -> dict:
-  """
-  Fetch latest stock price for a given symbol (e.g. 'AAPL' , 'TSLA') using Alpha Vantage with API key in the URL.
-  """
+    """Fetch the latest stock price for a given stock symbol."""
 
-  url = "https://www.alphavantage.co/query"
-  r = requests.get(url)
-  return r.json()
+    url = "https://www.alphavantage.co/query"
+
+    response = requests.get(
+        url,
+        params={
+            "function": "GLOBAL_QUOTE",
+            "symbol": symbol,
+            "apikey": os.getenv("ALPHA_VANTAGE_API_KEY")
+        },
+        timeout=15
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+# ================= MCP CLIENT =================
 
 client = MultiServerMCPClient(
     {
@@ -58,69 +85,100 @@ client = MultiServerMCPClient(
             "args": [
                 r"C:\Users\Krishna gupta\OneDrive\Desktop\MATH-MCP-SERVER\main.py"
             ]
-        },
-        # "expense": {
-        #     "transport": "streamable_http",
-        #     "url": "https://meeragupta.fastmcp.app/mcp"
-        # }
         }
+    }
 )
 
-def load_mcp_tools() -> list[BaseTool]:
-  try:
-    return run_async(client.get_tools())
-  except Exception:
-    return []
+
+async def load_mcp_tools():
+    return await client.get_tools()
 
 
-mcp_tools = load_mcp_tools()
+try:
+    mcp_tools = run_async(load_mcp_tools())
+    print("MCP tools loaded:", [t.name for t in mcp_tools])
 
-tools = [search_tool, get_stock_price, mcp_tools]
-llm_with_tools = llm.bind_tools(tools) if tools else llm
+except Exception as e:
+    print("MCP connection error:", e)
+    mcp_tools = []
 
-# 3. State
+
+# ================= COMBINE ALL TOOLS =================
+
+# IMPORTANT: Use + instead of nesting mcp_tools inside a list.
+
+tools = [
+    search_tool,
+    get_stock_price,
+] + mcp_tools
+
+print("All available tools:", [t.name for t in tools])
+
+
+# Bind tools to Groq
+llm_with_tools = llm.bind_tools(tools)
+
+
+# ================= STATE =================
+
 class ChatState(TypedDict):
-  messages:Annotated[list[BaseMessage],add_messages]
+    messages: Annotated[list[BaseMessage], add_messages]
 
-# 4. Nodes
-async def chat_node(state:ChatState):
-  """ LLM node that may answer or request a tool call."""
-  messages = state["messages"]
-  response = await llm_with_tools.ainvoke(messages)
-  return {"messages":[response]}
 
-tool_node = ToolNode(tools) if tools else None
+# ================= NODES =================
 
-# 5. Checkpointer
+async def chat_node(state: ChatState):
+    messages = state["messages"]
+
+    response = await llm_with_tools.ainvoke(messages)
+
+    return {"messages": [response]}
+
+
+tool_node = ToolNode(tools)
+
+
+# ================= CHECKPOINTER =================
 
 async def _init_checkpointer():
-  conn = await aiosqlite.connect(database="chatbot.db")
-  return AsyncSqliteSaver(conn)
+    conn = await aiosqlite.connect(database="chatbot.db")
+    return AsyncSqliteSaver(conn)
 
-checkpointer  = run_async(_init_checkpointer())
 
-# 6. Graph
+checkpointer = run_async(_init_checkpointer())
+
+
+# ================= GRAPH =================
+
 graph = StateGraph(ChatState)
-graph.add_node("chat_node",chat_node)
-graph.add_edge(START,"chat_node")
 
-if tool_node:
-  graph.add_node("tools",tool_node)
-  graph.add_conditional_edges("chat_node",tools_condition)
-  graph.add_edge("tools","chat_node")
-else:
-  graph.add_edge("chat_node",END)
+graph.add_node("chat_node", chat_node)
+graph.add_node("tools", tool_node)
 
+graph.add_edge(START, "chat_node")
+
+graph.add_conditional_edges(
+    "chat_node",
+    tools_condition
+)
+
+graph.add_edge("tools", "chat_node")
 
 chatbot = graph.compile(checkpointer=checkpointer)
 
-# 7. Helper
+
+# ================= THREAD HELPERS =================
 
 async def _alist_threads():
-  all_threads = set()
-  async for checkpoint in checkpointer.alist(None):
-    all_threads.add(checkpoint.config["configurable"]["thread_id"])
-  return list(all_threads)
+    all_threads = set()
+
+    async for checkpoint in checkpointer.alist(None):
+        all_threads.add(
+            checkpoint.config["configurable"]["thread_id"]
+        )
+
+    return list(all_threads)
+
 
 def retrieve_all_threads():
-  return run_async(_alist_threads())
+    return run_async(_alist_threads())
