@@ -16,3 +16,7 @@ import threading
 
 load_dotenv()
 
+# Dedicated async loop for backend tasks 
+_ASYNC_LOOP = asyncio.new_event_loop()
+_ASYNC_THREAD = threading.Thread(target=_ASYNC_LOOP.run_forever, daemon = True)
+_ASYNC_THREAD.start()
