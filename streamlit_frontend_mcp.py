@@ -118,5 +118,21 @@ if user_input:
               expanded=True,
 
             )
-        
+
+        # Stream ONLY assistant tokens
+        if isinstance(message_chunk,AIMessage):
+          yield message_chunk.content
+
+    ai_message = st.write_stream(ai_only_stream())
+
+    # Finalize only if a tool was actually used
+    if status_holder["box"] is not None:
+      status_holder["box"].update(
+        label="✅ Tool finished", state="complete",expanded=False
+      )
+
+  # Save Assistant message
+  st.session_state["message_history"].append(
+    {}
+  
 
