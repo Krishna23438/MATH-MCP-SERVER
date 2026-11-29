@@ -113,3 +113,14 @@ else:
 
 
 chatbot = graph.compile(checkpointer=checkpointer)
+
+# 7. Helper
+
+async def _alist_threads():
+  all_threads = set()
+  async for checkpoint in checkpointer.alist(None):
+    all_threads.add(checkpoint.config["configurable"]["thread_id"])
+  return list(all_threads)
+
+def retrieve_all_threads():
+  return run_async(_alist_threads())
