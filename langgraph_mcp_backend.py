@@ -66,3 +66,17 @@ client = MultiServerMCPClient(
         }
 )
 
+def load_mcp_tools() -> list[BaseTool]:
+  try:
+    return run_async(client.get_tools())
+  except Exception:
+    return []
+
+
+mcp_tools = load_mcp_tools()
+
+tools = [search_tool, get_stock_price, mcp_tools]
+llm_with_tools = llm.bind_tools(tools) if tools else llm
+
+# 3. State
+
