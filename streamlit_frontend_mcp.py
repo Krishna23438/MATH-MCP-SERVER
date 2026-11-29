@@ -71,3 +71,21 @@ if user_input:
     "metadata":{"thread_id":st.session_state["thread_id"]},
     "run_name":"chat_turn",
   }
+
+  # Assistant streaming block
+  with st.chat_message("assistant"):
+    # Use a mutable holder so the generator can set/modify it 
+    status_holder = {"box":None}
+
+    def ai_only_stream():
+      event_queue:queue.Queue = queue.Queue()
+
+      try:
+        async for message_chunk, metadata in chatbot.astream(
+          {"messages":[HumanMessage(content=user_input)]},
+          config=CONFIG,
+          stream_mode="messages",
+        ):
+          event_queue.put((message_chunk,metadata))
+      except Exception  as exc:
+        event_queue.put(("error",exc))
