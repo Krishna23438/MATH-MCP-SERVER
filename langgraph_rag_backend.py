@@ -220,6 +220,7 @@ graph.add_conditional_edges("chat_node",tools_condition)
 graph.add_edge("tools","chat_node")
 
 chatbot = graph.compile(checkpointer=checkpointer)
+print(chatbot)
 
 # 8. Helpers
 
