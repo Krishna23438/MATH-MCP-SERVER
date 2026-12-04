@@ -176,4 +176,7 @@ def rag_tool(query:str,thread_id:Optional[str] = None) -> dict:
 tools = [search_tool, get_stock_price, calculator, rag_tool]
 llm_with_tools = llm.bind_tools(tools)
 
-# 
+# 4. State
+class ChatState(TypedDict):
+  messages:Annotated[list[BaseMessage],add_messages]
+
