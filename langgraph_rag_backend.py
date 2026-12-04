@@ -88,5 +88,60 @@ def ingest_pdf(file_bytes:bytes,thread_id:str,filename:Optional[str]=None)->dict
     return {
       "filename": filename or os.path.basename(temp_path),
       "documents":len(docs),
-      
+
     }
+  finally:
+    # The FAISS store keeps copies of the text, so the temp file is safe to remove.
+    try:
+      os.remove(temp_path)
+    except OSError:
+      pass
+
+# 3. Tools
+
+search_tool = DuckDuckGoSearchRun(region="us-en")
+
+@tool
+def calculator(first_num:float, second_num:float, operation:str) -> dict:
+  """
+  Perform a basic arithmetic operation in two numbers.
+  Supported operations: add, sub, mul, div
+  """
+
+  try:
+    if operation == 'add':
+      result = first_num + second_num
+    elif operation == 'sub':
+      result = first_num - second_num
+    elif operation == 'mul':
+      result = first_num * second_num
+    elif operation == 'div':
+      if second_num == 0:
+        return {"error":"Division by zero is not allowed"}
+      result = first_num / second_num
+    else:
+      return {"error":f"Unsupported operation '{operation}"}
+
+    return{
+      "first_num":first_num,
+      "second_num":second_num,
+      "result":result
+
+    }
+  except Exception as e:
+    return {"error":str(e)}
+
+
+@tool
+def get_stock_price(symbol:str)-> dict:
+  """
+  Fetch latest stock price for a given symbol (e.g. "AAPL", "TSLA")
+  using Alpha Vantage with API key in the URL.
+  """
+
+  url = (
+    "https://www.alphavantage.co/query"
+  )
+
+  r = requests.get(url)
+  return r.json()
