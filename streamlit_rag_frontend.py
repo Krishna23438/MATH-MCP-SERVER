@@ -75,9 +75,33 @@ if uploaded_pdf:
     if uploaded_pdf.name in thread_docs:
         st.sidebar.info(f"`{uploaded_pdf.name}` already processed for this chat.")
     else:
-        
+        with st.sidebar.status("Indexing PDF..",expanded=True) as status_box:
+            summary = ingest_pdf(
+                uploaded_pdf.getvaue(),
+                thread_id=thread_key,
+                filename=uploaded_pdf.name,
+            )
+            thread_docs[uploaded_pdf.name] = summary
+            status_box.update(label="✅ PDF indexed", state="complete",expanded=False)
 
-st.sidebar.header("My Conversations")
+
+st.sidebar.subheader("Past Conversations")
+if not threads:
+    st.sidebar.write("No past conversations yet.")
+else:
+    for thread_id in threads:
+        if st.sidebar.button(str(thread_id),key=f"side-thread-{thread_id}"):
+            selected_thread = thread_id
+
+
+#------------- Main Layout-------------------
+st.title("Multi Utility Chatbot")
+
+# Chat Area
+for message in st.session_state["message_history"]:
+    with st.chat_message(message["role"]):
+        st.text(message["content"])
+
 for thread_id in st.session_state["chat_threads"][::-1]:
     if st.sidebar.button(str(thread_id)):
         st.session_state["thread_id"] = thread_id
