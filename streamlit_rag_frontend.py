@@ -102,6 +102,16 @@ for message in st.session_state["message_history"]:
     with st.chat_message(message["role"]):
         st.text(message["content"])
 
+
+user_input = st.chat_input("Ask about your document or use tools")
+
+if user_input:
+    st.session_state["message_history"].append({"role":"user","content":user_input})
+    with st.chat_message("user"):
+        st.text(user_input)
+
+        
+
 for thread_id in st.session_state["chat_threads"][::-1]:
     if st.sidebar.button(str(thread_id)):
         st.session_state["thread_id"] = thread_id
