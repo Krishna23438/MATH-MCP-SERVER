@@ -196,3 +196,7 @@ def chat_node(state:ChatState,config=None):
       "to upload a PDF."
     )
   )
+
+  messages = [system_message,*state["messages"]]
+  response = [llm_with_tools.invoke(messages, config=config)]
+  return {"messages":[response]}
