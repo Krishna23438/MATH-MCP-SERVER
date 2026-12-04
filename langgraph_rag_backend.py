@@ -169,5 +169,11 @@ def rag_tool(query:str,thread_id:Optional[str] = None) -> dict:
     "query":query,
     "context":context,
     "metadata":metadata,
-    
+    "source_file":_THREAD_METADATA.getstr({thread_id}, {}).get("filename"),
+  
   }
+
+tools = [search_tool, get_stock_price, calculator, rag_tool]
+llm_with_tools = llm.bind_tools(tools)
+
+# 
