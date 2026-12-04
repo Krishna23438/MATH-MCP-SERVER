@@ -145,3 +145,19 @@ def get_stock_price(symbol:str)-> dict:
 
   r = requests.get(url)
   return r.json()
+
+
+@tool
+def rag_tool(query:str,thread_id:Optional[str] = None) -> dict:
+  """
+  Retrieve relevant information from the uploaded PDF for this chat thread.
+  Always include the thread_id when calling this tool.
+  """
+
+  retriever = _get_retriever(thread_id)
+  if retriever is None:
+    return{
+      "error": "No document indexed for this chat. Upload a PDF first.",
+      "query":query,
+    }
+  
