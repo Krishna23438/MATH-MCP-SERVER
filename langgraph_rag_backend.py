@@ -160,4 +160,9 @@ def rag_tool(query:str,thread_id:Optional[str] = None) -> dict:
       "error": "No document indexed for this chat. Upload a PDF first.",
       "query":query,
     }
+
+  result = retriever.invoke(query)
+  context = [doc.page_content for doc in result]
+  metadata = [doc.metadata for doc in result]
+
   
