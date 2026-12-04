@@ -25,8 +25,22 @@ import requests
 
 load_dotenv()
 
+# 1. LLM + embeddings
 llm = ChatGroq(
     model="openai/gpt-oss-120b",
     temperature=0.7
 )
 
+# 2. PDF retriever store (per thread)
+
+_THREAD_RETRIEVERS: Dict[str,Any] = {}
+_THREAD_METADATA: Dict[str,Dict] = {}
+
+def _get_retriever(thread_id: Optional[str]):
+  """Fetch the retriever for a thread if available."""
+  if thread_id and thread_id in _THREAD_RETRIEVERS:
+    return _THREAD_RETRIEVERS[thread_id]
+  return None
+
+
+def ingect_pdf():
