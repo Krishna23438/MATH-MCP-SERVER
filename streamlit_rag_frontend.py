@@ -71,7 +71,11 @@ else:
 
 uploaded_pdf = st.session_state.file_uploader("Uploaded a PDF for this chat", type=["pdf"])
 
-
+if uploaded_pdf:
+    if uploaded_pdf.name in thread_docs:
+        st.sidebar.info(f"`{uploaded_pdf.name}` already processed for this chat.")
+    else:
+        
 
 st.sidebar.header("My Conversations")
 for thread_id in st.session_state["chat_threads"][::-1]:
