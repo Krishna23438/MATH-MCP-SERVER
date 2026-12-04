@@ -43,4 +43,37 @@ def _get_retriever(thread_id: Optional[str]):
   return None
 
 
-def ingest_pdf():
+def ingest_pdf(file_bytes:bytes,thread_id:str,filename:Optional[str]=None)->dict:
+  """
+  Build a FAISS retriever for the uploaded PDF and store it for the thread.
+
+  Returns a summary dict that can be surfaced in the UI.
+  """
+  if not file_bytes:
+    raise ValueError("No bytes received for ingestion.")
+
+  with tempfile.NamedtemporaryFile(delete=False, suffix=".pdf") as temp_file:
+    temp_file.write(file_bytes)
+    temp_path = temp_file.name
+
+  try:
+    loader = PyPDFLoader(temp_path)
+    docs = loader.load()
+
+    splitter = RecursiveCharacterTextSplitter(
+      chunk_size=1000,chunk_overlap=200,separators=["\n\n","\n", " ", ""]
+
+    )
+
+    chunks = splitter.split_documents(docs)
+
+    embeddings = HuggingFaceEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        model_kwargs={"device": "cpu"},
+        encode_kwargs={"normalize_embeddings": True}
+    )
+    vector_store = FAISS.from_documents(chunks,embeddings)
+
+    retriever = vector_store.as_retriever(
+      search_type = 'similarity',search_kwargs={"k",4}
+    )
