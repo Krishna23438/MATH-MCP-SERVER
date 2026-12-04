@@ -77,3 +77,16 @@ def ingest_pdf(file_bytes:bytes,thread_id:str,filename:Optional[str]=None)->dict
     retriever = vector_store.as_retriever(
       search_type = 'similarity',search_kwargs={"k",4}
     )
+
+    _THREAD_RETRIEVERS[str(thread_id)] = retriever
+    _THREAD_METADATA[str(thread_id)] = {
+      "filename":filename or os.path.basename(temp_path),
+      "documents":len(docs),
+      "chunks":len(chunks),
+    }
+
+    return {
+      "filename": filename or os.path.basename(temp_path),
+      "documents":len(docs),
+      
+    }
