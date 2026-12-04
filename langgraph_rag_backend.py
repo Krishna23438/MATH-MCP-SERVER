@@ -180,3 +180,15 @@ llm_with_tools = llm.bind_tools(tools)
 class ChatState(TypedDict):
   messages:Annotated[list[BaseMessage],add_messages]
 
+# 5. Nodes
+def chat_node(state:ChatState,config=None):
+  """LLM node that may answer or request a tool call."""
+  thread_id = None
+  if config and isinstance(config,dict):
+    thread_id = config.get("configurable",{}).get("thread_id")
+
+  system_message = SystemMessage(
+    content=(
+      ""
+    )
+  )
