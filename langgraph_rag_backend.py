@@ -11,6 +11,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
 from langchain_core.tools import tool
 from langchain_groq import ChatGroq
+from langgraph.checkpoint.sqlite import SqliteSaver
 
 from langgraph.graph import StateGraph, START, END
 from langchain_community.tools import DuckDuckGoSearchRun
@@ -200,3 +201,33 @@ def chat_node(state:ChatState,config=None):
   messages = [system_message,*state["messages"]]
   response = [llm_with_tools.invoke(messages, config=config)]
   return {"messages":[response]}
+
+tool_node = ToolNode(tools)
+
+#6. Checkpointer
+
+conn = sqlite3.connect(database="chatbot.db",check_same_thread=False)
+checkpointer = SqliteSaver(conn=conn)
+
+# 7. Graph
+
+graph = StateGraph(ChatState)
+graph.add_node("chat_node",chat_node)
+graph.add_node("tools",tool_node)
+
+graph.add_edge(START,"chat_node")
+graph.add_conditional_edges("chat_node",tools_condition)
+graph.add_edge("tools","chat_node")
+
+chatbot = graph.compile(checkpointer=checkpointer)
+
+# 8. Helpers
+
+def retrieve_all_threads():
+  all_threads = set()
+  for checkpointer in checkpointer.list(None):
+    all_threads.add(checkpointer.config["configurable"]["thread_id"])
+  return list(all_threads)
+
+def thread_document_metadata(thread_id:str)-> dict:
+  return _THREAD_METADATA.get(str(thread_id),{})
