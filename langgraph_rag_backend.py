@@ -165,4 +165,9 @@ def rag_tool(query:str,thread_id:Optional[str] = None) -> dict:
   context = [doc.page_content for doc in result]
   metadata = [doc.metadata for doc in result]
 
-  
+  return{
+    "query":query,
+    "context":context,
+    "metadata":metadata,
+    
+  }
