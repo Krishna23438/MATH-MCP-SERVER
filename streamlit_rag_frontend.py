@@ -62,8 +62,16 @@ if st.sidebar.button("New Chat",use_container_width=True):
 if thread_docs:
     latest_doc = list(thread_docs.value())[-1]
     st.sidebar.success(
-        f""
+        f"Using `{latest_doc.get('filename')}`"
+        f"({latest_doc.get('chunk')}) chunks from {latest_doc.get('documents')} pages)"
     )
+
+else:
+    st.sidebar.info("No PDF indexed yet.")
+
+uploaded_pdf = st.session_state.file_uploader("Uploaded a PDF for this chat", type=["pdf"])
+
+
 
 st.sidebar.header("My Conversations")
 for thread_id in st.session_state["chat_threads"][::-1]:
