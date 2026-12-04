@@ -43,4 +43,4 @@ def _get_retriever(thread_id: Optional[str]):
   return None
 
 
-def ingect_pdf():
+def ingest_pdf():
